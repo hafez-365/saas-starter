@@ -7,8 +7,29 @@ import {
   updateTeamSubscription
 } from '@/lib/db/queries';
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2025-04-30.basil'
+let stripeInstance: Stripe | null = null;
+
+export function getStripe(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error(
+      'STRIPE_SECRET_KEY environment variable is not set. Please add it in your project settings under Vars.'
+    );
+  }
+  
+  if (!stripeInstance) {
+    stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: '2025-04-30.basil'
+    });
+  }
+  
+  return stripeInstance;
+}
+
+// For backward compatibility, export a lazy proxy
+export const stripe = new Proxy({} as Stripe, {
+  get: (_target, prop) => {
+    return getStripe()[prop as keyof Stripe];
+  }
 });
 
 export async function createCheckoutSession({
